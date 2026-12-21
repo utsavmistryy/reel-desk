@@ -769,8 +769,8 @@ function openInv(id){
   <div class="paperwrap" id="pw">${pages.join('')}</div>
   <div class="pay"><div><label for="pA">Record a payment (₹)</label><input id="pA" type="number" inputmode="numeric" min="0" value="${Math.max(0,v.total-v.received)}"></div><div><label for="pD">Date</label><input id="pD" type="date" value="${today()}"></div><button class="btn dark" data-pay>Record payment</button><button class="btn" data-paidfull>Mark fully paid</button>${v.received>0?'<button class="btn" data-unpay>Reset to pending</button>':''}</div>
   ${(v.payments||[]).length?`<div class="hist">${v.payments.map(p=>`<div>${esc(shortDate(p.date))} · ${inr(p.amt)}</div>`).join('')}</div>`:''}
-  <div class="actions" style="margin-top:16px">${v.legacy?'':'<button class="btn danger l" data-delinv>Delete invoice</button><button class="btn" data-refresh>Update from reels</button>'}<button class="btn" data-numinv>Change number</button><button class="btn pri" data-pdf>Download PDF</button></div>`,false,true);
-  fitPaper();
+  <div class="actions" style="margin-top:16px">${v.legacy?'':'<button class="btn danger l" data-delinv>Delete invoice</button><button class="btn" data-refresh>Update from reels</button>'}<button class="btn" data-numinv>Change number</button><button class="btn" data-pdf>Download PDF</button><button class="btn" data-wa>WhatsApp</button><button class="btn pri" data-share>Share invoice</button></div>`,false,true);
+  fitPaper();prepShare(v).catch(()=>{});
 }
 function fitPaper(){const w=$('#pw');if(!w)return;const sc=Math.min(1,(w.clientWidth-28)/794);w.querySelectorAll('.pg').forEach(p=>{p.style.zoom=sc})}
 addEventListener('resize',fitPaper);
@@ -801,20 +801,44 @@ async function delInv(){
 
 /* ---------- PDF / Excel ---------- */
 const libs={};function lib(src){return libs[src]=libs[src]||new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-async function pdfFrom(pages,filename,btn){
-  let dl=null;try{dl=await window.claude.use('downloads')}catch(e){}
-  if(!dl){toast('Downloads are not available in this view. Open the page in claude.ai.');return}
-  if(btn){btn.disabled=true;btn.textContent='Preparing PDF…'}
-  try{
+async function pdfBlob(pages){
     await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
     await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
     const box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0';box.innerHTML=pages.join('');document.body.appendChild(box);
     try{await document.fonts.ready}catch(e){}
     const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
     const els=[...box.querySelectorAll('.pg')];
-    for(let i=0;i<els.length;i++){const cv=await window.html2canvas(els[i],{scale:2,backgroundColor:'#ffffff',logging:false});if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,W,H)}
-    box.remove();
-    await dl.save({filename,data:pdf.output('blob')});toast('PDF ready');
+    try{for(let i=0;i<els.length;i++){const cv=await window.html2canvas(els[i],{scale:2,backgroundColor:'#ffffff',logging:false});if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,W,H)}}finally{box.remove()}
+    return pdf.output('blob');
+}
+/* share an invoice: phone share sheet with the PDF (WhatsApp, Gmail…), else WhatsApp with a message + PDF download */
+let shareCache=null;
+function prepShare(v){const key=v.id+'|'+v.total+'|'+v.received+'|'+v.number;if(!shareCache||shareCache.key!==key){shareCache={key,p:pdfBlob(invPages(v))};shareCache.p.catch(()=>{shareCache=null})}return shareCache.p}
+function shareText(v){const st=set()||{},due=Math.max(0,v.total-v.received);return`Hi${v.clientId?' '+cName(v.clientId):''}, please find invoice ${v.number}: ${v.items.length} reel${v.items.length===1?'':'s'}, total ${inr(v.total)}${v.received>0?`, received ${inr(v.received)}`:''}${due?`, amount due ${inr(due)}`:''}.${st.upi?`\nUPI: ${st.upi}`:''}${st.bank&&st.acct?`\nBank: ${st.bank} · A/c ${st.acct}${st.ifsc?' · IFSC '+st.ifsc:''}`:''}\nThank you!`}
+async function shareInv(btn){
+  const v=invList().find(x=>x.id===openInvId);if(!v)return;
+  const name=(v.number+' '+(v.clientId?cName(v.clientId):'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+'.pdf',text=shareText(v);
+  const label=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';
+  try{
+    const blob=await prepShare(v);const file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:v.number,text});toast('Shared')}
+      catch(e){if(e&&e.name==='NotAllowedError')toast('PDF is ready. Tap Share again.');else if(!(e&&e.name==='AbortError'))toast('Could not open sharing. Try WhatsApp.')}
+    }else waShare(v,blob,name);
+  }catch(e){toast('Could not make the PDF. Try again.')}
+  btn.disabled=false;btn.textContent=label;
+}
+async function waShare(v,blob,name){
+  window.open('https://wa.me/?text='+encodeURIComponent(shareText(v)),'_blank');
+  let dl=null;try{dl=await window.claude.use('downloads')}catch(e){}
+  try{if(!blob)blob=await prepShare(v);if(dl){await dl.save({filename:name,data:blob});toast('PDF downloaded. Attach it in WhatsApp.')}}catch(e){}
+}
+async function pdfFrom(pages,filename,btn){
+  let dl=null;try{dl=await window.claude.use('downloads')}catch(e){}
+  if(!dl){toast('Downloads are not available in this view. Open the page in claude.ai.');return}
+  if(btn){btn.disabled=true;btn.textContent='Preparing PDF…'}
+  try{
+    await dl.save({filename,data:await pdfBlob(pages)});toast('PDF ready');
   }catch(e){if(e&&e.code==='declined')toast('Download cancelled');else toast('Could not make the PDF. Try again.')}
   if(btn){btn.disabled=false;btn.textContent='Download PDF'}
 }
@@ -913,6 +937,8 @@ document.addEventListener('click',async e=>{
   if(d.delinv!==undefined)return delInv();
   if(d.numinv!==undefined){const raw=S.invoices[openInvId];$('#modal2').innerHTML=`<form id="numF"><div class="f"><label for="nNo">Invoice number</label><input id="nNo" value="${esc(raw.number||raw.name||'')}"></div><div class="f"><label for="nDt">Invoice date</label><input id="nDt" type="date" value="${esc(raw.date||today())}"></div><div class="actions"><button type="button" class="btn" data-n2c>Cancel</button><button class="btn pri">Save</button></div></form>`;$('#ov2').onclick=null;$('#ov2').classList.add('open');return}
   if(d.n2c!==undefined){$('#ov2').classList.remove('open');return}
+  if(d.share!==undefined)return shareInv(t);
+  if(d.wa!==undefined){const v=invList().find(x=>x.id===openInvId);if(v)waShare(v,null,(v.number+' '+(v.clientId?cName(v.clientId):'')).trim()+'.pdf');return}
   if(d.pdf!==undefined){const v=invList().find(x=>x.id===openInvId);if(v)pdfFrom(invPages(v),v.number+' '+cName(v.clientId)+'.pdf',t);return}
   if(d.rep){repMode=d.rep;return render()}
   if(d.rpdf!==undefined){pdfFrom(reportPages(),'Reel desk report '+period().file+'.pdf');return}
