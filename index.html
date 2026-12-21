@@ -57,6 +57,9 @@ main{max-width:1240px;margin:auto;padding:24px 16px 120px}
 .kpi.hero small{color:inherit;opacity:.7}
 .kpi .d{font-size:13px;margin-top:4px}
 .up{color:var(--ok)}.down{color:var(--red)}
+.due-all{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;margin-bottom:12px;border:2px solid var(--red);background:light-dark(#fff3f5,#1f0a0e)}
+.due-all b{color:var(--red);font-size:clamp(30px,4.5vw,44px)}
+.owe{display:flex;flex-wrap:wrap;gap:8px}.owe span{display:inline-flex;gap:8px;align-items:baseline;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}.owe span b{display:inline;font-size:14px;margin:0;color:var(--ink)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:16px}
 .card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--card)}
 .card>h3{margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -443,6 +446,9 @@ function vDash(){
   const life=sum(D),tm=sum(inMonth(D,cm)),lm=sum(inMonth(D,pm));
   const inv=invList(),rec=inv.reduce((a,v)=>a+v.received,0),pend=inv.reduce((a,v)=>a+Math.max(0,v.total-v.received),0);
   const notInv=sum(D.filter(r=>!r.invoiceId));
+  const owe={};for(const v of inv){const left=Math.max(0,v.total-v.received);if(!left)continue;const c=v.clientId||(v.items&&v.items[0]&&v.items[0].clientId)||'';owe[c]=(owe[c]||0)+left}
+  for(const r of D.filter(r=>!r.invoiceId)){const c=r.clientId||'';owe[c]=(owe[c]||0)+sum([r])}
+  const oweList=Object.entries(owe).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
   const active=new Set(D.filter(r=>r.date>=ds(new Date(Date.now()-60*864e5))).map(r=>r.clientId).filter(Boolean)).size;
   const mine=D.filter(r=>r.editorId===meId()).length,others=D.length-mine;
   const pts=[];for(let i=11;i>=0;i--){const m=addM(cm,-i);pts.push({l:mName(m),s:mShort(m),v:sum(inMonth(D,m)),cur:i===0})}
@@ -451,6 +457,7 @@ function vDash(){
   const eds=editorsIn(inMonth(D,cm));
   return`<div class="head"><div><h1>${inr(tm)} this month</h1><p class="sub">${esc(mName(cm))} · ${inMonth(D,cm).length} reels completed so far</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-go="reports">Reports</button><button class="btn dark" data-add>+ Add reel</button></div></div>
   ${ub.length?readyBox(ub):''}
+  <div class="kpi due-all"><div><small>Total payment still to receive</small><b>${inr(pend+notInv)}</b><div class="d">${inr(pend)} on sent invoices · ${inr(notInv)} not invoiced yet</div></div>${oweList.length?`<div class="owe">${oweList.map(([c,a])=>`<span>${esc(cName(c))} <b>${inr(a)}</b></span>`).join('')}</div>`:'<div class="d">Nothing pending. Everything is paid.</div>'}</div>
   <div class="kpis">
    <div class="kpi hero"><small>Lifetime revenue</small><b>${inr(life)}</b><div class="d">${D.length} reels in total</div></div>
    <div class="kpi"><small>This month</small><b>${inr(tm)}</b>${delta(tm,lm)}</div>
