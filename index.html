@@ -57,9 +57,47 @@ main{max-width:1240px;margin:auto;padding:24px 16px 120px}
 .kpi.hero small{color:inherit;opacity:.7}
 .kpi .d{font-size:13px;margin-top:4px}
 .up{color:var(--ok)}.down{color:var(--red)}
-.due-all{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;margin-bottom:12px;border:2px solid var(--red);background:light-dark(#fff3f5,#1f0a0e)}
-.due-all b{color:var(--red);font-size:clamp(30px,4.5vw,44px)}
-.owe{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:100%}.owe>*{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:64px}.owe>button{cursor:pointer}.owe>button:hover{border-color:var(--ink)}.owe>button:focus-visible{outline:3px solid var(--red);outline-offset:2px}.owe span{font-size:14px;font-weight:600}.owe b{display:block;font-size:20px;margin:0;color:var(--ink)}.owe i{font-style:normal;font-size:12px;color:var(--mut)}
+.dhead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.eyebrow{margin:0 0 6px;font-size:14px;color:var(--mut);font-weight:600}
+.dhead .sub{margin:8px 0 0}
+.qa{display:flex;gap:8px;flex-wrap:wrap}
+.money{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.due-all{border:2px solid var(--red);background:light-dark(#fff4f6,#1d0a0e);border-radius:16px;padding:20px}
+.due-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 24px}
+.due-all small{font-size:14px;color:var(--mut);font-weight:600}
+.due-top b{display:block;color:var(--red);font-size:clamp(34px,5vw,52px);font-weight:800;font-stretch:112%;line-height:1.05;font-variant-numeric:tabular-nums}
+.split{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.split i,.meter{display:inline-block}.split i{width:10px;height:10px;border-radius:3px;margin-right:8px}
+.sw-r{background:var(--red)}.sw-y{background:var(--warn)}
+.meter{width:100%;height:8px;border-radius:99px;background:var(--warn);overflow:hidden;margin:14px 0 4px}.meter i{display:block;height:100%;background:var(--red)}
+.owe{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin-top:14px}
+.owe>*{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:76px;width:100%}
+.owe>button{cursor:pointer;transition:border-color .12s,transform .12s}.owe>button:hover{border-color:var(--ink);transform:translateY(-1px)}.owe>button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.owe .nm{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}.owe .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.owe b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.owe small{font-size:12px;color:var(--mut);font-weight:500}.owe em{font-style:normal;font-size:12px;color:var(--red);font-weight:700;margin-top:4px}
+.allpaid{margin:12px 0 0;font-weight:600;color:var(--ok)}
+.mini{display:grid;gap:14px;align-content:start}
+.mini .kpi b{font-size:clamp(22px,2.6vw,28px)}
+.todo3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.todo3 h3,.card h3{display:flex;align-items:center;gap:8px}
+.card h3 .hint{margin-left:auto}
+.cnt{font-size:12px;background:var(--ink);color:var(--bg);border-radius:99px;padding:1px 8px;font-weight:700}
+.lst{list-style:none;margin:12px 0 0;padding:0}
+.lst li{border-top:1px solid var(--line)}
+.lst li>button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 4px;cursor:pointer;border-radius:8px}
+.lst li>button:hover{background:var(--soft)}.lst li>button:focus-visible{outline:3px solid var(--red)}
+.lst small{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}.lst small.late{color:var(--red);font-weight:700}
+.lst .amt{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px}
+.row2 .click{cursor:pointer;flex:1}
+.empty.sm{padding:18px 4px;text-align:start}
+@media(max-width:600px){.stack.rt tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;padding:11px 2px}.stack.rt td{padding:0;font-size:13px;color:var(--mut)}.stack.rt td::before{content:none;display:none}.stack.rt td:nth-child(2){order:-2;flex:1 1 60%;font-size:15px;color:var(--ink)}.stack.rt td:first-child{order:1}.stack.rt td.num{order:-1;margin-left:auto;color:var(--ink);font-weight:700}.stack.rt tfoot tr,.stack.rt tfoot td{color:var(--ink)}}
+@media(max-width:600px){.stack.it tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;padding:12px 2px}.stack.it td{padding:0;font-size:13px;color:var(--mut)}.stack.it td::before{content:none;display:none}.stack.it td:nth-child(1){order:-3;color:var(--ink);font-size:15px}.stack.it td:nth-child(2){order:-2;flex:1 1 40%;color:var(--ink);font-size:15px}.stack.it td:nth-child(5){order:-1;margin-left:auto;color:var(--ink);font-weight:700;font-size:15px}.stack.it td:nth-child(4)::after{content:" reels"}.stack.it td:nth-child(6){display:none}}
+.lst .end{display:flex;align-items:center;gap:12px;flex:none}
+@media(min-width:701px){.hide-l{display:none!important}}
+@media(max-width:1000px){.money{grid-template-columns:minmax(0,1fr)}.mini{grid-template-columns:repeat(3,minmax(0,1fr))}.todo3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.mini{grid-template-columns:repeat(2,minmax(0,1fr))}.mini .hero{grid-column:1/-1}.owe{grid-template-columns:repeat(2,minmax(0,1fr))}.qa{width:100%}.qa .btn{flex:1}.due-all{padding:16px}}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:16px}
 .card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--card)}
 .card>h3{margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -477,38 +515,54 @@ function clientsIn(list){const g={};list.forEach(r=>{const k=r.clientId||'';g[k]
 
 /* ---------- views: dashboard ---------- */
 function vDash(){
-  const D=done(),cm=curM(),pm=addM(cm,-1);
-  const life=sum(D),tm=sum(inMonth(D,cm)),lm=sum(inMonth(D,pm));
+  const D=done(),cm=curM(),pm=addM(cm,-1),A=all();
+  const life=sum(D),tmL=inMonth(D,cm),tm=sum(tmL),lm=sum(inMonth(D,pm));
   const inv=invList(),rec=inv.reduce((a,v)=>a+v.received,0),pend=inv.reduce((a,v)=>a+Math.max(0,v.total-v.received),0);
-  const notInv=sum(D.filter(r=>!r.invoiceId));
-  const owe={};for(const v of inv){const left=Math.max(0,v.total-v.received);if(!left)continue;const c=v.clientId||(v.items&&v.items[0]&&v.items[0].clientId)||'';owe[c]=(owe[c]||0)+left}
-  for(const r of D.filter(r=>!r.invoiceId)){const c=r.clientId||'';owe[c]=(owe[c]||0)+sum([r])}
-  const oweList=Object.entries(owe).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-  const active=new Set(D.filter(r=>r.date>=ds(new Date(Date.now()-60*864e5))).map(r=>r.clientId).filter(Boolean)).size;
-  const mine=D.filter(r=>r.editorId===meId()).length,others=D.length-mine;
-  const pts=[];for(let i=11;i>=0;i--){const m=addM(cm,-i);pts.push({l:mName(m),s:mShort(m),v:sum(inMonth(D,m)),cur:i===0})}
+  const unL=D.filter(r=>!r.invoiceId),notInv=sum(unL);
+  // money owed per client: unpaid invoices + finished reels not invoiced yet
+  const owe={};const add=(c,k,a)=>{c=c||'';owe[c]=owe[c]||{inv:0,un:0,n:0};owe[c][k]+=a};
+  for(const v of inv){const left=Math.max(0,v.total-v.received);if(left)add(v.clientId||(v.items&&v.items[0]&&v.items[0].clientId),'inv',left)}
+  for(const r of unL){add(r.clientId,'un',r.price||0);owe[r.clientId||''].n++}
+  const oweList=Object.entries(owe).map(([c,o])=>[c,o,o.inv+o.un]).filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]);
+  const unpaid=inv.filter(v=>v.total-v.received>0).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const wip=A.filter(r=>r.status!=='done').sort((a,b)=>(a.status==='doing'?0:1)-(b.status==='doing'?0:1)||a.date.localeCompare(b.date));
   const ub=unbilled();
-  const recent=all().slice(0,8);
-  const eds=editorsIn(inMonth(D,cm));
-  return`<div class="head"><div><h1>${inr(tm)} this month</h1><p class="sub">${esc(mName(cm))} · ${inMonth(D,cm).length} reels completed so far</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-go="reports">Reports</button><button class="btn dark" data-add>+ Add reel</button></div></div>
-  ${ub.length?readyBox(ub):''}
-  <div class="kpi due-all"><div><small>Total payment still to receive</small><b>${inr(pend+notInv)}</b><div class="d">${inr(pend)} on sent invoices · ${inr(notInv)} not invoiced yet</div></div>${oweList.length?`<div class="owe">${oweList.map(([c,a])=>S.clients[c]?`<button type="button" data-goclient="${esc(c)}" aria-label="Open ${esc(cName(c))}"><span>${esc(cName(c))}</span><b>${inr(a)}</b><i>Open ›</i></button>`:`<div><span>${esc(cName(c))}</span><b>${inr(a)}</b></div>`).join('')}</div>`:'<div class="d">Nothing pending. Everything is paid.</div>'}</div>
-  <div class="kpis">
-   <div class="kpi hero"><small>Lifetime revenue</small><b>${inr(life)}</b><div class="d">${D.length} reels in total</div></div>
-   <div class="kpi"><small>This month</small><b>${inr(tm)}</b>${delta(tm,lm)}</div>
-   <div class="kpi"><small>Previous month</small><b>${inr(lm)}</b><div class="d hint">${esc(mName(pm))}</div></div>
-   <div class="kpi"><small>Reels completed</small><b>${D.length}</b><div class="d hint">${inMonth(D,cm).length} this month</div></div>
-   <div class="kpi"><small>Active clients</small><b>${active}</b><div class="d hint">with reels in the last 60 days</div></div>
-   <div class="kpi"><small>Pending payments</small><b class="down">${inr(pend)}</b><div class="d hint">+ ${inr(notInv)} not invoiced yet</div></div>
-   <div class="kpi"><small>Received payments</small><b class="up">${inr(rec)}</b></div>
-   <div class="kpi"><small>My reels</small><b>${mine}</b><div class="d hint">${others} by my editors</div></div>
-  </div>
+  const unNow=Object.values(unL.filter(r=>r.date.slice(0,7)===cm&&r.clientId).reduce((g,r)=>{(g[r.clientId]=g[r.clientId]||{c:r.clientId,n:0,amt:0}).n++;g[r.clientId].amt+=r.price||0;return g},{})).sort((a,b)=>b.amt-a.amt);
+  const pts=[];for(let i=11;i>=0;i--){const m=addM(cm,-i);pts.push({l:mName(m),s:mShort(m),v:sum(inMonth(D,m)),cur:i===0})}
+  const eds=editorsIn(tmL),mine=D.filter(r=>r.editorId===meId()).length;
+  const age=d=>{if(!d)return'';const n=Math.floor((Date.now()-new Date(d+'T00:00').getTime())/864e5);return n<=0?'today':n===1?'1 day ago':n+' days ago'};
+  const n=(x,w)=>x+' '+w+(x===1?'':'s');
+  return`<div class="dhead"><div><p class="eyebrow">${esc(mName(cm))}</p><h1>${inr(tm)} earned this month</h1><p class="sub">${n(tmL.length,'reel')} completed${lm?` · ${tm>=lm?'▲':'▼'} ${Math.abs(Math.round((tm-lm)/lm*100))}% vs ${esc(mShort(pm))}`:''}</p></div>
+   <div class="qa"><button class="btn hide-l" data-bulk>Bulk add</button><button class="btn" data-newinv>New invoice</button><button class="btn pri hide-l" data-add>+ Add reel</button></div></div>
+
+  <section class="money">
+   <div class="due-all"><div class="due-top"><div><small>Payment still to receive</small><b>${inr(pend+notInv)}</b></div>
+     <div class="split"><span><i class="sw-r"></i>${inr(pend)} on sent invoices</span><span><i class="sw-y"></i>${inr(notInv)} not invoiced yet</span></div></div>
+     ${pend+notInv>0?`<div class="meter"><i style="width:${Math.round(pend/(pend+notInv)*100)}%"></i></div>`:''}
+     ${oweList.length?`<div class="owe">${oweList.map(([c,o,t])=>S.clients[c]?`<button type="button" data-goclient="${esc(c)}" aria-label="Open ${esc(cName(c))}"><span class="nm"><i class="dot" style="background:${esc(S.clients[c].color||'#888')}"></i>${esc(cName(c))}</span><b>${inr(t)}</b><small>${[o.inv?inr(o.inv)+' invoiced':'',o.un?n(o.n,'reel')+' to invoice':''].filter(Boolean).join(' · ')}</small><em>Open ›</em></button>`:`<div><span class="nm">${esc(cName(c))}</span><b>${inr(t)}</b></div>`).join('')}</div>`:'<p class="allpaid">Nothing pending. Every reel is invoiced and paid.</p>'}
+   </div>
+   <div class="mini">
+     <div class="kpi hero"><small>Lifetime revenue</small><b>${inr(life)}</b><div class="d">${n(D.length,'reel')} · ${mine} by me</div></div>
+     <div class="kpi"><small>Received so far</small><b class="up">${inr(rec)}</b><div class="d hint">from ${n(inv.filter(v=>v.received>0).length,'invoice')}</div></div>
+     <div class="kpi"><small>Last month</small><b>${inr(lm)}</b><div class="d hint">${esc(mName(pm))}</div></div>
+   </div>
+  </section>
+
+  <section class="todo3">
+   <div class="card"><h3>Unpaid invoices <span class="cnt">${unpaid.length}</span><a href="#invoices" class="hint">All</a></h3>
+    ${unpaid.length?`<ul class="lst">${unpaid.map(v=>{const d=Math.floor((Date.now()-new Date((v.date||today())+'T00:00').getTime())/864e5);return`<li><button type="button" data-inv="${esc(v.id)}"><span><b>${esc(v.number)}</b> · ${esc(v.clientId?cName(v.clientId):'Several clients')}<small class="${d>30?'late':''}">Sent ${esc(age(v.date))}${v.received>0?' · part paid':''}</small></span><b class="amt">${inr(v.total-v.received)}</b></button></li>`}).join('')}</ul>`:'<p class="empty sm">All invoices are paid.</p>'}</div>
+   <div class="card"><h3>Ready to invoice <span class="cnt">${ub.length+unNow.length}</span></h3>
+    ${ub.length||unNow.length?`<ul class="lst">${ub.map(x=>`<li><div class="row2"><span><b>${esc(cName(x.c))}</b> · ${esc(mName(x.m))}<small>${n(x.n,'reel')} · month finished</small></span><button class="btn sm pri" data-mkinv="${esc(x.c)}|${esc(x.m)}">Invoice ${inr(x.amt)}</button></div></li>`).join('')}${unNow.map(x=>`<li><div class="row2"><span><b>${esc(cName(x.c))}</b> · ${esc(mShort(cm))} so far<small>${n(x.n,'reel')} · ${inr(x.amt)}</small></span><button class="btn sm" data-mkinv="${esc(x.c)}|${esc(cm)}">Invoice now</button></div></li>`).join('')}</ul>${ub.length>1?`<button class="btn sm pri" data-mkall style="margin-top:10px">Create all ${ub.length} finished-month invoices</button>`:''}`:'<p class="empty sm">Nothing waiting. New reels show up here.</p>'}</div>
+   <div class="card"><h3>Work in progress <span class="cnt">${wip.length}</span><a href="#reels" class="hint">All reels</a></h3>
+    ${wip.length?`<ul class="lst">${wip.slice(0,8).map(r=>`<li><div class="row2"><span class="click" data-edit="${esc(r.key)}"><b>${esc(r.title||'Untitled')}</b><small>${esc(cName(r.clientId))} · ${esc(edName(r.editorId))} · <span class="chip s-${r.status}">${esc(STATUS[r.status])}</span></small></span><button class="btn sm" data-markdone="${esc(r.key)}" title="Mark as completed">✓ Done</button></div></li>`).join('')}</ul>${wip.length>8?`<p class="hint">+ ${wip.length-8} more in Reels</p>`:''}`:'<p class="empty sm">No reels in progress. Tap + Add reel when new work comes in.</p>'}</div>
+  </section>
+
   <div class="grid2">
-   <div class="card"><h3>Revenue, last 12 months <a href="#reports" class="hint">All stats</a></h3>${colsChart(pts)}</div>
+   <div class="card"><h3>Revenue, last 12 months <a href="#reports" class="hint">Reports</a></h3>${colsChart(pts)}</div>
    <div class="card"><h3>Reels by editor · ${esc(mShort(cm))}</h3>${hbars(eds,(v,r)=>v+' · '+inr(r.amt))}
-     <h3 style="margin:22px 0 14px">Top clients · ${esc(mShort(cm))}</h3>${hbars(clientsIn(inMonth(D,cm)).slice(0,5),v=>inr(v),true)}</div>
+     <h3 style="margin:22px 0 14px">Top clients · ${esc(mShort(cm))}</h3>${hbars(clientsIn(tmL).slice(0,5),v=>inr(v),true)}</div>
   </div>
-  <div class="card"><h3>Latest reels <a href="#reels" class="hint">See all</a></h3>${reelTable(recent,false)}</div>`;
+  <div class="card"><h3>Latest reels <a href="#reels" class="hint">See all</a></h3>${A.length?`<ul class="lst">${A.slice(0,6).map(r=>`<li><button type="button" data-edit="${esc(r.key)}"><span><b>${esc(r.title||'Untitled')}</b><small>${esc(shortDate(r.date))} · ${esc(cName(r.clientId))} · ${esc(edName(r.editorId))}</small></span><span class="end"><span class="chip s-${r.status}">${esc(STATUS[r.status])}</span><b class="amt">${inr(r.price||0)}</b></span></button></li>`).join('')}</ul>`:'<p class="empty sm">No reels yet. Tap + Add reel to log your first one.</p>'}</div>`;
 }
 function readyBox(ub){const tot=ub.reduce((a,b)=>a+b.amt,0);return`<div class="ready"><h3>${ub.length} invoice${ub.length>1?'s':''} ready to create · ${inr(tot)}</h3><p class="hint" style="margin:0">Finished months with completed reels that are not on an invoice yet.</p><ul>${ub.map(x=>`<li><span><b>${esc(cName(x.c))}</b> · ${esc(mName(x.m))}</span><span>${x.n} reels · <b>${inr(x.amt)}</b> <button class="btn sm" data-mkinv="${esc(x.c)}|${esc(x.m)}">Create</button></span></li>`).join('')}</ul><button class="btn pri" data-mkall>Create all ${ub.length} invoice${ub.length>1?'s':''}</button></div>`}
 
@@ -516,7 +570,7 @@ function readyBox(ub){const tot=ub.reduce((a,b)=>a+b.amt,0);return`<div class="r
 function reelTable(list,foot){
   if(!list.length)return'<div class="empty">No reels here yet. Press <b>Add reel</b> to log one.</div>';
   const adm=role==='admin';
-  return`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Reel</th>${adm?'<th>Client</th><th>Editor</th>':'<th>Client</th>'}<th>Status</th>${adm||canPrice()?'<th class="num">Price</th>':''}</tr></thead><tbody>${list.map(r=>`<tr class="click" data-edit="${esc(r.key)}"><td>${esc(shortDate(r.date))}</td><td><b>${esc(r.title||'Untitled')}</b>${r.invoiceId&&adm?'<span class="tag">invoiced</span>':''}</td><td>${esc(cName(r.clientId))}</td>${adm?`<td><span class="dot" style="background:${esc(edColor(r.editorId))}"></span>${esc(edName(r.editorId))}</td>`:''}<td><span class="chip s-${esc(r.status)}">${STATUS[r.status]||'Completed'}</span></td>${adm||canPrice()?`<td class="num">${inr(r.price)}</td>`:''}</tr>`).join('')}</tbody>${foot?`<tfoot><tr><td colspan="${adm?4:3}">${list.length} reels</td><td></td>${adm||canPrice()?`<td class="num">${inr(sum(list.filter(r=>r.status==='done')))}</td>`:''}</tr></tfoot>`:''}</table></div>`;
+  return`<div class="scroll"><table class="stack rt"><thead><tr><th>Date</th><th>Reel</th>${adm?'<th>Client</th><th>Editor</th>':'<th>Client</th>'}<th>Status</th>${adm||canPrice()?'<th class="num">Price</th>':''}</tr></thead><tbody>${list.map(r=>`<tr class="click" data-edit="${esc(r.key)}"><td>${esc(shortDate(r.date))}</td><td><b>${esc(r.title||'Untitled')}</b>${r.invoiceId&&adm?'<span class="tag">invoiced</span>':''}</td><td>${esc(cName(r.clientId))}</td>${adm?`<td><span class="dot" style="background:${esc(edColor(r.editorId))}"></span>${esc(edName(r.editorId))}</td>`:''}<td><span class="chip s-${esc(r.status)}">${STATUS[r.status]||'Completed'}</span></td>${adm||canPrice()?`<td class="num">${inr(r.price)}</td>`:''}</tr>`).join('')}</tbody>${foot?`<tfoot><tr><td colspan="${adm?4:3}">${list.length} reels</td><td></td>${adm||canPrice()?`<td class="num">${inr(sum(list.filter(r=>r.status==='done')))}</td>`:''}</tr></tfoot>`:''}</table></div>`;
 }
 function filtered(){const q=F.q.toLowerCase();return all().filter(r=>(F.all||r.date.slice(0,7)===M)&&(!F.c||r.clientId===F.c)&&(!F.e||r.editorId===F.e)&&(!F.s||r.status===F.s)&&(!q||(r.title||'').toLowerCase().includes(q)||cName(r.clientId).toLowerCase().includes(q)))}
 const clientOpts=(sel,blank)=>(blank?`<option value="">${blank}</option>`:'')+Object.keys(S.clients).filter(k=>S.clients[k].active!==false||k===sel).sort((a,b)=>S.clients[a].name.localeCompare(S.clients[b].name)).map(k=>`<option value="${esc(k)}" ${k===sel?'selected':''}>${esc(S.clients[k].name)}</option>`).join('');
@@ -668,7 +722,7 @@ function vInv(){
   return`<div class="head"><div><h1>Invoices</h1><p class="sub">${inv.length} invoices · ${inr(rec)} received of ${inr(tot)}</p></div><button class="btn dark" data-newinv>+ New invoice</button></div>
   ${ub.length?readyBox(ub):`<div class="card" style="margin-bottom:16px"><b>All caught up.</b> <span class="hint">When a month ends, each client’s completed reels show up here, ready to turn into an invoice with one click.</span></div>`}
   <div class="tabs">${[['','All'],['pending','Pending'],['partial','Partly paid'],['paid','Paid']].map(([k,l])=>`<button class="btn sm ${st===k?'dark':''}" data-invf="${k}">${l} (${k?inv.filter(v=>v.st===k).length:inv.length})</button>`).join('')}</div>
-  <div class="card">${L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Invoice</th><th>Client</th><th>Month</th><th class="num">Reels</th><th class="num">Total</th><th class="num">Received</th><th>Status</th></tr></thead><tbody>${L.map(v=>`<tr class="click" data-inv="${esc(v.id)}"><td><b>${esc(v.number)}</b></td><td>${esc(v.clientId?cName(v.clientId):(v.billTo||'Several clients'))}</td><td>${v.month?esc(mName(v.month,1)):''}</td><td class="num">${v.items.length}</td><td class="num">${inr(v.total)}</td><td class="num">${inr(v.received)}</td><td><span class="chip s-${v.st}">${v.st==='partial'?'Partly paid':v.st[0].toUpperCase()+v.st.slice(1)}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No invoices here.</div>'}</div>`;
+  <div class="card">${L.length?`<div class="scroll"><table class="stack it"><thead><tr><th>Invoice</th><th>Client</th><th>Month</th><th class="num">Reels</th><th class="num">Total</th><th class="num">Received</th><th>Status</th></tr></thead><tbody>${L.map(v=>`<tr class="click" data-inv="${esc(v.id)}"><td><b>${esc(v.number)}</b></td><td>${esc(v.clientId?cName(v.clientId):(v.billTo||'Several clients'))}</td><td>${v.month?esc(mName(v.month,1)):''}</td><td class="num">${v.items.length}</td><td class="num">${inr(v.total)}</td><td class="num">${inr(v.received)}</td><td><span class="chip s-${v.st}">${v.st==='partial'?'Partly paid':v.st[0].toUpperCase()+v.st.slice(1)}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No invoices here.</div>'}</div>`;
 }
 function nextNo(){const s=set();return(s.prefix||'INV-')+String(s.next||1).padStart(3,'0')}
 async function makeInvoice(c,m,quiet){
@@ -840,6 +894,7 @@ document.addEventListener('click',async e=>{
   if(d.delreel!==undefined){if(editing&&await ask('Delete “'+(editing.title||'this reel')+'”?')){await del(editing.path);closeM();toast('Reel deleted')}return}
   if(d.allm!==undefined){F.all=!F.all;return render()}
   if(d.client){selClient=d.client;render();scrollTo(0,0);return}
+  if(d.markdone){const r=byKey(d.markdone),raw=r&&rawOf(r);if(!raw)return;const now=Date.now();const hist=(raw.history||[]).slice(-29);hist.push({at:now,by:role==='admin'?'Admin':'Editor',ch:`status ${STATUS[r.status]} → ${STATUS.done}`});t.disabled=true;if(await put(r.path,Object.assign({},raw,{status:'done',updated:now,history:hist})))toast('Marked as completed');return}
   if(d.goclient){if(location.hash==='#clients'){selClient=d.goclient;render();scrollTo(0,0)}else{goSel=d.goclient;location.hash='clients'}return}
   if(d.back!==undefined){selClient=null;return render()}
   if(d.inact!==undefined){F.inact=!F.inact;return render()}
