@@ -59,7 +59,7 @@ main{max-width:1240px;margin:auto;padding:24px 16px 120px}
 .up{color:var(--ok)}.down{color:var(--red)}
 .due-all{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;margin-bottom:12px;border:2px solid var(--red);background:light-dark(#fff3f5,#1f0a0e)}
 .due-all b{color:var(--red);font-size:clamp(30px,4.5vw,44px)}
-.owe{display:flex;flex-wrap:wrap;gap:8px}.owe span{display:inline-flex;gap:8px;align-items:baseline;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}.owe span b{display:inline;font-size:14px;margin:0;color:var(--ink)}
+.owe{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:100%}.owe>*{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:64px}.owe>button{cursor:pointer}.owe>button:hover{border-color:var(--ink)}.owe>button:focus-visible{outline:3px solid var(--red);outline-offset:2px}.owe span{font-size:14px;font-weight:600}.owe b{display:block;font-size:20px;margin:0;color:var(--ink)}.owe i{font-style:normal;font-size:12px;color:var(--mut)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:16px}
 .card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--card)}
 .card>h3{margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -409,7 +409,8 @@ async function boot(){
   setTimeout(()=>{firstData=true;render()},10000);
   render();
 }
-addEventListener('hashchange',()=>{if(role==='admin'){view=location.hash.slice(1)||'dashboard';selClient=null;render();scrollTo(0,0)}});
+let goSel=null;
+addEventListener('hashchange',()=>{if(role==='admin'){view=location.hash.slice(1)||'dashboard';selClient=goSel;goSel=null;render();scrollTo(0,0)}});
 
 /* ---------- navigation ---------- */
 const NAV=[['dashboard','Dashboard'],['reels','Reels'],['clients','Clients'],['invoices','Invoices'],['reports','Reports'],['team','Team'],['business','Business']];
@@ -491,7 +492,7 @@ function vDash(){
   const eds=editorsIn(inMonth(D,cm));
   return`<div class="head"><div><h1>${inr(tm)} this month</h1><p class="sub">${esc(mName(cm))} · ${inMonth(D,cm).length} reels completed so far</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-go="reports">Reports</button><button class="btn dark" data-add>+ Add reel</button></div></div>
   ${ub.length?readyBox(ub):''}
-  <div class="kpi due-all"><div><small>Total payment still to receive</small><b>${inr(pend+notInv)}</b><div class="d">${inr(pend)} on sent invoices · ${inr(notInv)} not invoiced yet</div></div>${oweList.length?`<div class="owe">${oweList.map(([c,a])=>`<span>${esc(cName(c))} <b>${inr(a)}</b></span>`).join('')}</div>`:'<div class="d">Nothing pending. Everything is paid.</div>'}</div>
+  <div class="kpi due-all"><div><small>Total payment still to receive</small><b>${inr(pend+notInv)}</b><div class="d">${inr(pend)} on sent invoices · ${inr(notInv)} not invoiced yet</div></div>${oweList.length?`<div class="owe">${oweList.map(([c,a])=>S.clients[c]?`<button type="button" data-goclient="${esc(c)}" aria-label="Open ${esc(cName(c))}"><span>${esc(cName(c))}</span><b>${inr(a)}</b><i>Open ›</i></button>`:`<div><span>${esc(cName(c))}</span><b>${inr(a)}</b></div>`).join('')}</div>`:'<div class="d">Nothing pending. Everything is paid.</div>'}</div>
   <div class="kpis">
    <div class="kpi hero"><small>Lifetime revenue</small><b>${inr(life)}</b><div class="d">${D.length} reels in total</div></div>
    <div class="kpi"><small>This month</small><b>${inr(tm)}</b>${delta(tm,lm)}</div>
@@ -839,6 +840,7 @@ document.addEventListener('click',async e=>{
   if(d.delreel!==undefined){if(editing&&await ask('Delete “'+(editing.title||'this reel')+'”?')){await del(editing.path);closeM();toast('Reel deleted')}return}
   if(d.allm!==undefined){F.all=!F.all;return render()}
   if(d.client){selClient=d.client;render();scrollTo(0,0);return}
+  if(d.goclient){if(location.hash==='#clients'){selClient=d.goclient;render();scrollTo(0,0)}else{goSel=d.goclient;location.hash='clients'}return}
   if(d.back!==undefined){selClient=null;return render()}
   if(d.inact!==undefined){F.inact=!F.inact;return render()}
   if(d.newc!==undefined)return clientForm();
