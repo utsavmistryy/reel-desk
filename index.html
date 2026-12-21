@@ -435,11 +435,27 @@ async function fix008(){
       items.push({key:'a:'+rid,path:'reels/'+rid,title:T[k],price:700,date:'2026-11-29'})}
     if(!await put('invoices/'+id,{number:'INV-008',clientId:'maddigitals',month:'2026-11',date:'2026-11-29',items,total:2800,received:0,payments:[],created:ts})){fixing008=false;return}
   }
-  await put('settings/main',Object.assign({},st,{fix008:true}));
+  const ns=Object.assign({},(S.settings&&S.settings.main)||st,{fix008:true});
+  if(await put('settings/main',ns)){S.settings=S.settings||{};S.settings.main=ns}
+  fixing008=false;
+}
+/* reels sent to Claude in chat, added once on the admin's next visit (skipped if already there or deleted later) */
+const CHAT_ADDS=[
+  ['chat-20261221-01',{title:'Salt Gomtiba Farm',clientId:'maddigitals',price:700,editorId:'utsav',status:'done',date:'2026-12-21',invoiceId:'',link:'',notes:''}],
+];
+let addingChat=false;
+async function chatAdds(){
+  if(addingChat||role!=='admin'||!['reels','settings'].every(c=>ready[c]))return;
+  const st=S.settings&&S.settings.main||{},done=st.chatAdds||[];
+  const todo=CHAT_ADDS.filter(([id])=>!done.includes(id));if(!todo.length)return;
+  addingChat=true;const ts=Date.now(),ok=[];
+  for(const [id,d] of todo){if(S.reels[id]||await put('reels/'+id,Object.assign({},d,{created:ts,updated:ts,history:[{at:ts,by:'Admin',ch:'added from chat'}]})))ok.push(id)}
+  if(ok.length){const ns=Object.assign({},(S.settings&&S.settings.main)||st,{chatAdds:done.concat(ok)});if(await put('settings/main',ns)){S.settings=S.settings||{};S.settings.main=ns}}
+  addingChat=false;
 }
 
 function draw(){
-  drawNav();fix008();
+  drawNav();fix008().then(chatAdds);
   const loaded=role==='admin'?['clients','reels','invoices','settings','editors'].every(c=>ready[c]):ready.clients&&ready['team/'+me+'/reels'];
   if(!loaded&&!firstData){$('#app').innerHTML='<div class="loading">Loading your studio…</div>';return}
   const V={dashboard:vDash,reels:vReels,clients:vClients,invoices:vInv,reports:vReports,team:vTeam,business:vBiz,mine:vMine}[view]||vDash;
