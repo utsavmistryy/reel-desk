@@ -420,8 +420,26 @@ function drawNav(){
 }
 const monthSw=()=>`<div class="month"><button data-m="-1" aria-label="Previous month">‹</button><span>${esc(mName(M))}</span><button data-m="1" aria-label="Next month">›</button></div>`;
 
+/* one-time fix (21 Dec 2026): Mad Digitals INV-008 (29 Nov, 4 reels, Rs 2,800) is still unpaid */
+let fixing008=false;
+async function fix008(){
+  if(fixing008||role!=='admin'||!['invoices','settings','reels'].every(c=>ready[c]))return;
+  const st=S.settings&&S.settings.main||{};if(st.fix008)return;
+  fixing008=true;
+  const id='inv-008',v=S.invoices[id];
+  if(v){if((Number(v.received)||0)>0||v.paid){if(!await put('invoices/'+id,Object.assign({},v,{received:0,payments:[],paid:false}))){fixing008=false;return}}}
+  else{
+    const T=['Salt Falafel Wrap','Salt Fruit Salad','Salt Pizza Making','Epiquria Ambiance Reel'],ts=Date.now(),items=[];
+    for(let k=0;k<T.length;k++){const rid=id+'-0'+(k+1);
+      if(!S.reels[rid])await put('reels/'+rid,{title:T[k],clientId:'maddigitals',price:700,editorId:'utsav',status:'done',date:'2026-11-29',invoiceId:id,link:'',notes:'',created:ts+k,updated:ts+k,history:[]});
+      items.push({key:'a:'+rid,path:'reels/'+rid,title:T[k],price:700,date:'2026-11-29'})}
+    if(!await put('invoices/'+id,{number:'INV-008',clientId:'maddigitals',month:'2026-11',date:'2026-11-29',items,total:2800,received:0,payments:[],created:ts})){fixing008=false;return}
+  }
+  await put('settings/main',Object.assign({},st,{fix008:true}));
+}
+
 function draw(){
-  drawNav();
+  drawNav();fix008();
   const loaded=role==='admin'?['clients','reels','invoices','settings','editors'].every(c=>ready[c]):ready.clients&&ready['team/'+me+'/reels'];
   if(!loaded&&!firstData){$('#app').innerHTML='<div class="loading">Loading your studio…</div>';return}
   const V={dashboard:vDash,reels:vReels,clients:vClients,invoices:vInv,reports:vReports,team:vTeam,business:vBiz,mine:vMine}[view]||vDash;
