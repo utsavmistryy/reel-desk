@@ -483,6 +483,22 @@ const CHAT_ADDS=[
   ['chat-20261221-01',{title:'Salt Gomtiba Farm',clientId:'maddigitals',price:700,editorId:'utsav',status:'done',date:'2026-12-21',invoiceId:'',link:'',notes:''}],
   ['chat-20261224-01',{title:'Bipin Bhandari Review + Crowd',clientId:'maddigitals',price:700,editorId:'utsav',status:'done',date:'2026-12-24',invoiceId:'',link:'',notes:''}],
 ];
+/* payments told to Claude in chat: [id, invoice id, amount, date], recorded once */
+const CHAT_PAYS=[
+  ['pay-20261224-01','inv-009',8400,'2026-12-24'],
+];
+let payingChat=false;
+async function chatPays(){
+  if(payingChat||role!=='admin'||!['invoices','settings','reels'].every(c=>ready[c]))return;
+  const st=S.settings&&S.settings.main||{},done=st.chatPays||[];
+  const todo=CHAT_PAYS.filter(([id])=>!done.includes(id));if(!todo.length)return;
+  payingChat=true;const ok=[];
+  for(const [id,iid,amt,date] of todo){const raw=S.invoices[iid],v=invList().find(x=>x.id===iid);if(!raw||!v){ok.push(id);continue}
+    const d=Object.assign({},raw,{payments:(raw.payments||[]).concat([{amt,date}]),received:v.received+amt});d.paid=d.received>=v.total;if(v.legacy)d.total=v.total;
+    if(await put('invoices/'+iid,d)){S.invoices[iid]=d;cache=null;ok.push(id)}}
+  if(ok.length){const ns=Object.assign({},(S.settings&&S.settings.main)||st,{chatPays:done.concat(ok)});if(await put('settings/main',ns)){S.settings.main=ns}}
+  payingChat=false;
+}
 let addingChat=false;
 async function chatAdds(){
   if(addingChat||role!=='admin'||!['reels','settings'].every(c=>ready[c]))return;
@@ -495,7 +511,7 @@ async function chatAdds(){
 }
 
 function draw(){
-  drawNav();fix008().then(chatAdds);
+  drawNav();fix008().then(chatAdds).then(chatPays);
   const loaded=role==='admin'?['clients','reels','invoices','settings','editors'].every(c=>ready[c]):ready.clients&&ready['team/'+me+'/reels'];
   if(!loaded&&!firstData){$('#app').innerHTML='<div class="loading">Loading your studio…</div>';return}
   const V={dashboard:vDash,reels:vReels,clients:vClients,invoices:vInv,reports:vReports,team:vTeam,business:vBiz,mine:vMine}[view]||vDash;
