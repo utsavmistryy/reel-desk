@@ -463,7 +463,7 @@ const monthSw=()=>`<div class="month"><button data-m="-1" aria-label="Previous m
 let fixing008=false;
 async function fix008(){
   if(fixing008||role!=='admin'||!['invoices','settings','reels'].every(c=>ready[c]))return;
-  const st=S.settings&&S.settings.main||{};if(st.fix008)return;
+  const st=S.settings&&S.settings.main||{};if(st.fix008||st.merge008)return;
   fixing008=true;
   const id='inv-008',v=S.invoices[id];
   if(v){if((Number(v.received)||0)>0||v.paid){if(!await put('invoices/'+id,Object.assign({},v,{received:0,payments:[],paid:false}))){fixing008=false;return}}}
@@ -487,6 +487,36 @@ const CHAT_ADDS=[
 const CHAT_PAYS=[
   ['pay-20261224-01','inv-009',8400,'2026-12-24'],
 ];
+/* one-time (25 Dec 2026): Mad Digitals will pay INV-008 together with their new invoice.
+   Move INV-008's reels into the newest unpaid Mad Digitals invoice (or a new one with all their un-invoiced reels),
+   delete INV-008, and keep a copy of it in settings/main.removedInv008 so it can be restored. */
+let merging008=false;
+async function merge008(){
+  if(merging008||role!=='admin'||!['invoices','settings','reels'].every(c=>ready[c]))return;
+  const st=S.settings&&S.settings.main||{};if(st.merge008)return;
+  merging008=true;
+  const old=S.invoices['inv-008'];
+  if(old){
+    const oldItems=old.items||[];
+    let tid=Object.keys(S.invoices).filter(k=>k!=='inv-008'&&S.invoices[k].clientId==='maddigitals').map(k=>invList().find(x=>x.id===k)).filter(v=>v&&v.total-v.received>0&&!v.legacy).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0))[0];
+    let target,id;
+    if(tid){id=tid.id;const raw=S.invoices[id];const have=new Set((raw.items||[]).map(i=>i.path));const add=oldItems.filter(i=>!have.has(i.path));
+      target=Object.assign({},raw,{items:(raw.items||[]).concat(add)});target.total=target.items.reduce((a,b)=>a+(Number(b.price)||0),0);target.paid=(Number(target.received)||0)>=target.total}
+    else{id='inv-'+nid();const un=done().filter(r=>!r.invoiceId&&r.clientId==='maddigitals').sort((a,b)=>a.date.localeCompare(b.date));
+      const items=oldItems.concat(un.map(r=>({key:r.key,path:r.path,title:r.title,price:r.price,date:r.date})));
+      target={number:nextNo(),clientId:'maddigitals',month:curM(),date:today(),items,total:items.reduce((a,b)=>a+(Number(b.price)||0),0),received:0,payments:[],created:Date.now()};
+      st.next=(Number(st.next)||1)+1}
+    if(!await put('invoices/'+id,target)){merging008=false;return}
+    S.invoices[id]=target;
+    for(const it of target.items){const r=all().find(x=>x.path===it.path),raw=r&&rawOf(r);if(raw&&raw.invoiceId!==id)await put(r.path,Object.assign({},raw,{invoiceId:id}))}
+    if(!await del('invoices/inv-008')){merging008=false;return}
+    delete S.invoices['inv-008'];cache=null;
+    const ns=Object.assign({},(S.settings&&S.settings.main)||st,{next:st.next,merge008:id,fix008:true,removedInv008:old});
+    if(await put('settings/main',ns))S.settings.main=ns;
+    toast('INV-008 moved into '+target.number);
+  }else{const ns=Object.assign({},st,{merge008:'none',fix008:true});if(await put('settings/main',ns))S.settings.main=ns}
+  merging008=false;render();
+}
 let payingChat=false;
 async function chatPays(){
   if(payingChat||role!=='admin'||!['invoices','settings','reels'].every(c=>ready[c]))return;
@@ -511,7 +541,7 @@ async function chatAdds(){
 }
 
 function draw(){
-  drawNav();fix008().then(chatAdds).then(chatPays);
+  drawNav();fix008().then(chatAdds).then(chatPays).then(merge008);
   const loaded=role==='admin'?['clients','reels','invoices','settings','editors'].every(c=>ready[c]):ready.clients&&ready['team/'+me+'/reels'];
   if(!loaded&&!firstData){$('#app').innerHTML='<div class="loading">Loading your studio…</div>';return}
   const V={dashboard:vDash,reels:vReels,clients:vClients,invoices:vInv,reports:vReports,team:vTeam,business:vBiz,mine:vMine}[view]||vDash;
