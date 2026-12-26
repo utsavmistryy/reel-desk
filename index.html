@@ -283,7 +283,8 @@ window.RD_CONFIG = window.RD_CONFIG || { url: "__SUPABASE_URL__", key: "__SUPABA
     document.getElementById('app').innerHTML = '<div class="loading">Loading your studio…</div>';
     const lo = document.getElementById('logout'); if (lo) { lo.hidden = false; lo.onclick = async () => { await sb.auth.signOut(); location.reload(); }; }
     sb.channel('rd').on('postgres_changes', { event: '*', schema: 'public' }, p => refreshTable(p.table)).subscribe();
-    setInterval(() => Object.keys(subs).forEach(run), 60000);
+    setInterval(() => { if (!document.hidden) Object.keys(subs).forEach(k => run(k)) }, 60000);
+    let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (Date.now() - hid > 5000) Object.keys(subs).forEach(k => run(k)) });
     return true;
   })();
 
@@ -296,19 +297,37 @@ window.RD_CONFIG = window.RD_CONFIG || { url: "__SUPABASE_URL__", key: "__SUPABA
     if (p[0] === 'access') return { table: 'profiles', map: r => r.role === 'editor' ? { editorId: r.editor_id, canPrice: r.can_price, username: r.username, name: r.name } : null, q: s => s.select('*') };
     return { table: p[0], q: s => s.select('id,data') };
   }
-  async function run(key) {
+  const seq = {};
+  async function fetchAll(Q, id) {
+    // page through results so tables over 1000 rows load completely
+    const out = []; const size = 1000;
+    for (let from = 0; ; from += size) {
+      let q = Q.q(sb.from(Q.table)); if (id) q = q.eq('id', id);
+      const { data, error } = await q.order('id').range(from, from + size - 1);
+      if (error) return { error };
+      out.push(...(data || [])); if (!data || data.length < size) return { data: out };
+    }
+  }
+  async function run(key, tries = 0) {
     const list = subs[key]; if (!list || !list.length) return;
+    const my = seq[key] = (seq[key] || 0) + 1;   // only the newest answer for a key is used
     const Q = query(key.split('#')[0]), id = key.split('#')[1];
-    let q = Q.q(sb.from(Q.table)); if (id) q = q.eq('id', id);
-    const { data, error } = await q;
-    if (error) { list.forEach(s => s.err && s.err(error)); return; }
+    const { data, error } = await fetchAll(Q, id);
+    if (my !== seq[key]) return;                  // a newer request is on its way: drop this older answer
+    if (error) {
+      const auth = error.status === 401 || /jwt|token/i.test(error.message || '');
+      if (auth) { const r = await sb.auth.refreshSession(); if (r.error) { location.reload(); return; } }
+      if (tries < 3) { setTimeout(() => { if (my === seq[key]) run(key, tries + 1) }, 1500 * (tries + 1)); return; }
+      list.forEach(s => s.err && s.err(error)); return;
+    }
     const docs = (data || []).map(r => ({ id: r.id, d: Q.map ? Q.map(r) : r.data })).filter(x => x.d);
     list.forEach(s => {
       if (id) { const x = docs[0]; s.cb({ exists: !!x, data: () => x && x.d, metadata: { fromCache: false } }); }
       else s.cb({ docs: docs.map(x => ({ id: x.id, exists: true, data: () => x.d })), metadata: { fromCache: false } });
     });
   }
-  function refreshTable(t) { Object.keys(subs).forEach(k => { if (query(k.split('#')[0]).table === t) run(k) }) }
+  const rt = {};
+  function refreshTable(t) { clearTimeout(rt[t]); rt[t] = setTimeout(() => Object.keys(subs).forEach(k => { if (query(k.split('#')[0]).table === t) run(k) }), 250) }
   async function write(path, data) {
     const p = path.split('/'), id = p.pop(), col = p.join('/'), Q = query(col);
     let r;
@@ -420,7 +439,9 @@ async function del(path){try{const p=path.split('/');const id=p.pop();await db.c
 const clean=o=>{const c={};for(const k in o)if(o[k]!==undefined)c[k]=o[k];return c};
 
 let rq=0;function render(){cache=null;if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
-function watch(col,key,onDone){db.collection(col).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());if(key.includes('.')){const[a,b]=key.split('.');S[a][b]=o}else S[key]=o;if(!s.metadata||!s.metadata.fromCache)ready[col]=true;onDone&&onDone();render()},e=>{ready[col]=true;render()})}
+const loadErr={};
+const dataOK=cols=>cols.every(c=>ready[c]&&!loadErr[c]);
+function watch(col,key,onDone){db.collection(col).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());if(key.includes('.')){const[a,b]=key.split('.');S[a][b]=o}else S[key]=o;if(!s.metadata||!s.metadata.fromCache){ready[col]=true;loadErr[col]=false}onDone&&onDone();render()},e=>{ready[col]=true;loadErr[col]=true;toast('Could not load your data. Check your internet and reload.');render()})}
 function watchDoc(col,id,key){db.collection(col).doc(id).onSnapshot(s=>{if(s.exists)S[key]=s.data();else if(!s.metadata||!s.metadata.fromCache)S[key]=false;render()},()=>{S[key]=false;render()})}
 const subbed={};
 function syncTeam(){for(const u in S.team)if(!subbed[u]){subbed[u]=1;S.tr[u]=S.tr[u]||{};watch('team/'+u+'/reels','tr.'+u)}}
@@ -462,7 +483,7 @@ const monthSw=()=>`<div class="month"><button data-m="-1" aria-label="Previous m
 /* one-time fix (21 Dec 2026): Mad Digitals INV-008 (29 Nov, 4 reels, Rs 2,800) is still unpaid */
 let fixing008=false;
 async function fix008(){
-  if(fixing008||role!=='admin'||!['invoices','settings','reels'].every(c=>ready[c]))return;
+  if(fixing008||role!=='admin'||!dataOK(['invoices','settings','reels']))return;
   const st=S.settings&&S.settings.main||{};if(st.fix008||st.merge008)return;
   fixing008=true;
   const id='inv-008',v=S.invoices[id];
@@ -492,7 +513,7 @@ const CHAT_PAYS=[
    delete INV-008, and keep a copy of it in settings/main.removedInv008 so it can be restored. */
 let merging008=false;
 async function merge008(){
-  if(merging008||role!=='admin'||!['invoices','settings','reels'].every(c=>ready[c]))return;
+  if(merging008||role!=='admin'||!dataOK(['invoices','settings','reels']))return;
   const st=S.settings&&S.settings.main||{};if(st.merge008)return;
   merging008=true;
   const old=S.invoices['inv-008'];
@@ -519,7 +540,7 @@ async function merge008(){
 }
 let payingChat=false;
 async function chatPays(){
-  if(payingChat||role!=='admin'||!['invoices','settings','reels'].every(c=>ready[c]))return;
+  if(payingChat||role!=='admin'||!dataOK(['invoices','settings','reels']))return;
   const st=S.settings&&S.settings.main||{},done=st.chatPays||[];
   const todo=CHAT_PAYS.filter(([id])=>!done.includes(id));if(!todo.length)return;
   payingChat=true;const ok=[];
@@ -531,7 +552,7 @@ async function chatPays(){
 }
 let addingChat=false;
 async function chatAdds(){
-  if(addingChat||role!=='admin'||!['reels','settings'].every(c=>ready[c]))return;
+  if(addingChat||role!=='admin'||!dataOK(['reels','settings']))return;
   const st=S.settings&&S.settings.main||{},done=st.chatAdds||[];
   const todo=CHAT_ADDS.filter(([id])=>!done.includes(id));if(!todo.length)return;
   addingChat=true;const ts=Date.now(),ok=[];
@@ -865,6 +886,8 @@ function shareText(v){const st=set()||{},due=Math.max(0,v.total-v.received);retu
 async function shareInv(btn){
   const v=invList().find(x=>x.id===openInvId);if(!v)return;
   const name=(v.number+' '+(v.clientId?cName(v.clientId):'')).trim().replace(/[\\/:*?"<>|]+/g,'-')+'.pdf',text=shareText(v);
+  const canFiles=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.pdf',{type:'application/pdf'})]}));
+  if(!canFiles){waShare(v,null,name);return}
   const label=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';
   try{
     const blob=await prepShare(v);const file=new File([blob],name,{type:'application/pdf'});
@@ -952,8 +975,10 @@ $('#ov').addEventListener('mousedown',e=>{if(e.target===e.currentTarget&&!e.curr
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('open')&&!$('#ov').dataset.locked)closeM();if(e.key==='n'&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('#ov').classList.contains('open')&&role){e.preventDefault();reelForm()}});
 
 /* ---------- events ---------- */
+let tapLock=0;
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,a,tr,[data-edit]');if(!t)return;const d=t.dataset;
+  if(['pay','paidfull','unpay','saveadd','mkinv','mkall','delreel','markdone','share','wa','pdf','delinv','refresh','delc','newinv'].some(k=>d[k]!==undefined)){if(Date.now()-tapLock<1200)return;tapLock=Date.now()}
   if(t.id==='fab'||t.id==='addTop'||d.add!==undefined){reelForm();if(d.add){$('#rC').value=d.add;$('#rC').dispatchEvent(new Event('change',{bubbles:true}))}return}
   if(d.close!==undefined)return closeM();
   if(d.bulk!==undefined)return bulkForm();
@@ -1007,7 +1032,8 @@ document.addEventListener('change',async e=>{const t=e.target,id=t.id;
   else if(t.dataset.cpu){const u=t.dataset.cpu;await put('access/'+u,Object.assign({},S.access[u],{canPrice:t.checked}));toast(t.checked?'Can now set prices':'Price is locked to client rate')}
   else if(t.dataset.cp){const k=t.dataset.cp,u=S.editors[k].uid;await put('access/'+u,Object.assign({},S.access[u]||{editorId:k},{canPrice:t.checked}));toast(t.checked?'Can now set prices':'Price is locked to client rate')}
 });
-document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+let subLock=0;
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(Date.now()-subLock<1200)return;subLock=Date.now();
   if(f.id==='reelF')return saveReel(false);
   if(f.id==='loginNewF'){const b=f.querySelector('.btn.pri');b.disabled=true;try{await window.RD.createLogin($('#nlN').value.trim(),$('#nlU').value.trim(),$('#nlP').value,$('#nlE').value,$('#nlC').checked);toast('Login created for '+$('#nlU').value.trim());f.reset()}catch(err){toast(err&&err.message?err.message:'Could not create the login.')}b.disabled=false;return}
   if(f.id==='myPwF'){try{await window.RD.setPassword($('#mpw').value);toast('Password changed');f.reset()}catch(err){toast('Could not change the password.')}return}
