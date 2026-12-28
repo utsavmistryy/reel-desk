@@ -540,15 +540,15 @@ async function merge008(){
   }else{const ns=Object.assign({},st,{merge008:'none',fix008:true});if(await put('settings/main',ns))S.settings.main=ns}
   merging008=false;render();
 }
-/* one-time (28 Dec 2026): Mad Digitals gets two separate unpaid invoices.
-   November = INV-008 (29 Nov, its 4 reels); December = one invoice with all completed December reels.
-   Works whatever ran before (earlier INV-008 move or combined invoice): gathers every completed Mad Digitals reel that is
-   not invoiced or sits on an unpaid (nothing received) Mad Digitals invoice, splits them by month, and removes any other
-   unpaid Mad Digitals invoice. Copies of removed invoices go to settings/main.removedMD. Paid / part-paid invoices stay. */
+/* one-time (28 Dec 2026, revised): Mad Digitals keeps ONLY November as an invoice for now.
+   November = INV-008 (29 Nov, its 4 reels, unpaid). December reels stay NOT invoiced until the person asks.
+   Works whatever ran before (INV-008 move, combined invoice, or the two-invoice split): every other unpaid
+   (nothing received) Mad Digitals invoice is removed and its reels go back to not invoiced.
+   Copies of removed invoices go to settings/main.removedMD. Paid / part-paid invoices stay. */
 let mdBusy=false;
 async function mdDec2026(){
   if(mdBusy||role!=='admin'||!dataOK(['invoices','settings','reels']))return;
-  const st=S.settings&&S.settings.main||{};if(st.mdSplit2026)return;
+  const st=S.settings&&S.settings.main||{};if(st.mdHold2026)return;
   mdBusy=true;
   try{
     const C='maddigitals';
@@ -561,23 +561,21 @@ async function mdDec2026(){
     const R=done().filter(r=>r.clientId===C&&!keep.has(r.invoiceId)).sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
     const it=L=>L.map(r=>({key:r.key,path:r.path,title:r.title,price:r.price,date:r.date}));
     const tot=L=>L.reduce((a,b)=>a+(Number(b.price)||0),0);
-    const nov=R.filter(r=>r.date<'2026-12-01'),dec=R.filter(r=>r.date>='2026-12-01');
-    let next=Number(st.next)||1;const used=new Set(),made=[];
-    const write=async(id,doc,L)=>{if(!await put('invoices/'+id,doc))return false;S.invoices[id]=doc;used.add(id);made.push(doc.number+' '+inr(doc.total));for(const r of L){const raw=rawOf(r);if(raw&&raw.invoiceId!==id)await put(r.path,Object.assign({},raw,{invoiceId:id}))}return true};
+    const nov=R.filter(r=>r.date<'2026-12-01');
+    let msg='';
     if(nov.length){const old=S.invoices['inv-008']||(st.removedInv008)||{};
       const doc={number:'INV-008',clientId:C,month:'2026-11',date:'2026-11-29',items:it(nov),total:tot(nov),received:0,payments:[],paid:false,created:old.created||Date.now()};
-      if(!await write('inv-008',doc,nov))return}
-    if(dec.length){const ex=U.filter(v=>v.id!=='inv-008'&&(v.month==='2026-12'||(v.date||'')>='2026-12-01')).sort((a,b)=>(b.created||0)-(a.created||0))[0];
-      let id,doc;
-      if(ex){id=ex.id;doc=Object.assign({},S.invoices[id],{items:it(dec),total:tot(dec),month:'2026-12',received:0,payments:[],paid:false})}
-      else{id='inv-'+nid();doc={number:(st.prefix||'INV-')+String(next).padStart(3,'0'),clientId:C,month:'2026-12',date:today(),items:it(dec),total:tot(dec),received:0,payments:[],created:Date.now()};next++}
-      if(!await write(id,doc,dec))return}
-    const removed=Object.assign({},st.removedMD||{});
-    for(const v of U)if(!used.has(v.id)){removed[v.id]=S.invoices[v.id];if(await del('invoices/'+v.id))delete S.invoices[v.id]}
+      if(!await put('invoices/inv-008',doc))return;S.invoices['inv-008']=doc;msg='INV-008 '+inr(doc.total);
+      for(const r of nov){const raw=rawOf(r);if(raw&&raw.invoiceId!=='inv-008')await put(r.path,Object.assign({},raw,{invoiceId:'inv-008'}))}}
+    const removed=Object.assign({},st.removedMD||{}),gone=new Set();
+    for(const v of U)if(v.id!=='inv-008'||!nov.length){removed[v.id]=S.invoices[v.id];if(await del('invoices/'+v.id)){delete S.invoices[v.id];gone.add(v.id)}}
+    for(const r of all())if(r.clientId===C&&r.invoiceId&&(gone.has(r.invoiceId)||(r.date>='2026-12-01'&&!keep.has(r.invoiceId)))){const raw=rawOf(r);if(raw&&raw.invoiceId)await put(r.path,Object.assign({},raw,{invoiceId:''}))}
     cache=null;
-    const ns=Object.assign({},(S.settings&&S.settings.main)||st,{next,mdSplit2026:[...used].join(',')||'nothing',mdDec2026:'superseded',merge008:st.merge008||'superseded',fix008:true,removedMD:removed});
+    let next=Number(st.next)||1;const pf=st.prefix||'INV-';
+    while(next>1&&[...gone].some(id=>(removed[id]||{}).number===pf+String(next-1).padStart(3,'0'))&&!invList().some(v=>v.number===pf+String(next-1).padStart(3,'0')))next--;
+    const ns=Object.assign({},(S.settings&&S.settings.main)||st,{next,mdHold2026:true,mdSplit2026:st.mdSplit2026||'superseded',mdDec2026:'superseded',merge008:st.merge008||'superseded',fix008:true,removedMD:removed});
     if(await put('settings/main',ns))S.settings.main=ns;
-    if(made.length)toast('Mad Digitals: '+made.join(' and '));
+    if(msg)toast('Mad Digitals: '+msg+' kept. December not invoiced yet.');
   }finally{mdBusy=false;render()}
 }
 let payingChat=false;
