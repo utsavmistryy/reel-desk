@@ -516,7 +516,7 @@ const CHAT_PAYS=[
 let merging008=false;
 async function merge008(){
   if(merging008||role!=='admin'||!dataOK(['invoices','settings','reels']))return;
-  const st=S.settings&&S.settings.main||{};if(st.merge008)return;
+  const st=S.settings&&S.settings.main||{};if(st.merge008||true)return;
   merging008=true;
   const old=S.invoices['inv-008'];
   if(old){
@@ -539,6 +539,43 @@ async function merge008(){
     toast('INV-008 moved into '+target.number);
   }else{const ns=Object.assign({},st,{merge008:'none',fix008:true});if(await put('settings/main',ns))S.settings.main=ns}
   merging008=false;render();
+}
+/* one-time (28 Dec 2026): one December invoice for Mad Digitals that includes November's unpaid reels.
+   Gathers every completed Mad Digitals reel that is not invoiced, or sits on an unpaid (nothing received) Mad Digitals invoice,
+   puts them all on one invoice for Dec 2026 (reusing an unpaid December one if there is one), and removes the other
+   unpaid Mad Digitals invoices. Copies of removed invoices are kept in settings/main.removedMD. Paid / part-paid invoices stay. */
+let mdBusy=false;
+async function mdDec2026(){
+  if(mdBusy||role!=='admin'||!dataOK(['invoices','settings','reels']))return;
+  const st=S.settings&&S.settings.main||{};if(st.mdDec2026)return;
+  mdBusy=true;
+  try{
+    const C='maddigitals';
+    // make sure November's 4 reels exist (they belonged to INV-008)
+    const NOV=['Salt Falafel Wrap','Salt Fruit Salad','Salt Pizza Making','Epiquria Ambiance Reel'];
+    for(let k=0;k<NOV.length;k++){const rid='inv-008-0'+(k+1);if(!S.reels[rid]&&!all().some(r=>r.clientId===C&&(r.title||'').toLowerCase()===NOV[k].toLowerCase())){const ts=Date.now()+k;const d={title:NOV[k],clientId:C,price:700,editorId:'utsav',status:'done',date:'2026-11-29',invoiceId:'',link:'',notes:'',created:ts,updated:ts,history:[]};if(await put('reels/'+rid,d))S.reels[rid]=d}}
+    cache=null;
+    const inv=invList();
+    const U=inv.filter(v=>v.clientId===C&&!v.legacy&&v.total>0&&(Number(v.received)||0)===0);
+    const keep=new Set(inv.filter(v=>!U.includes(v)).map(v=>v.id));
+    const R=done().filter(r=>r.clientId===C&&!keep.has(r.invoiceId)).sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
+    if(!R.length){const ns=Object.assign({},st,{mdDec2026:'nothing'});if(await put('settings/main',ns))S.settings.main=ns;return}
+    const dec=U.filter(v=>v.id!=='inv-008'&&(v.month==='2026-12'||(v.date||'')>='2026-12-01')).sort((a,b)=>(b.created||0)-(a.created||0))[0];
+    let id,doc,next=Number(st.next)||1;
+    const items=R.map(r=>({key:r.key,path:r.path,title:r.title,price:r.price,date:r.date}));
+    const total=items.reduce((a,b)=>a+(Number(b.price)||0),0);
+    if(dec){id=dec.id;doc=Object.assign({},S.invoices[id],{items,total,month:'2026-12',received:0,payments:[],paid:false})}
+    else{id='inv-'+nid();doc={number:(st.prefix||'INV-')+String(next).padStart(3,'0'),clientId:C,month:'2026-12',date:today(),items,total,received:0,payments:[],created:Date.now()};next++}
+    if(!await put('invoices/'+id,doc))return;
+    S.invoices[id]=doc;
+    for(const r of R){const raw=rawOf(r);if(raw&&raw.invoiceId!==id)await put(r.path,Object.assign({},raw,{invoiceId:id}))}
+    const removed={};
+    for(const v of U)if(v.id!==id){removed[v.id]=S.invoices[v.id];if(await del('invoices/'+v.id))delete S.invoices[v.id]}
+    cache=null;
+    const ns=Object.assign({},(S.settings&&S.settings.main)||st,{next,mdDec2026:id,merge008:st.merge008||'superseded',fix008:true,removedMD:removed});
+    if(await put('settings/main',ns))S.settings.main=ns;
+    toast('Mad Digitals invoice '+doc.number+' ready: '+items.length+' reels · '+inr(total));
+  }finally{mdBusy=false;render()}
 }
 let payingChat=false;
 async function chatPays(){
@@ -564,7 +601,7 @@ async function chatAdds(){
 }
 
 function draw(){
-  drawNav();fix008().then(chatAdds).then(chatPays).then(merge008);
+  drawNav();fix008().then(chatAdds).then(chatPays).then(merge008).then(mdDec2026);
   const loaded=role==='admin'?['clients','reels','invoices','settings','editors'].every(c=>ready[c]):ready.clients&&ready['team/'+me+'/reels'];
   if(!loaded&&!firstData){$('#app').innerHTML='<div class="loading">Loading your studio…</div>';return}
   const V={dashboard:vDash,reels:vReels,clients:vClients,invoices:vInv,reports:vReports,team:vTeam,business:vBiz,mine:vMine}[view]||vDash;
