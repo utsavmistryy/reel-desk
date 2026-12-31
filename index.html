@@ -578,6 +578,34 @@ async function mdDec2026(){
     if(msg)toast('Mad Digitals: '+msg+' kept. December not invoiced yet.');
   }finally{mdBusy=false;render()}
 }
+/* one-time (31 Dec 2026): person asked to make Mad Digitals' December invoice (it was on hold since 28 Dec).
+   Runs after mdDec2026 (needs settings/main.mdHold2026). If an unpaid Mad Digitals December invoice already exists, nothing new
+   is made. Otherwise: one invoice with every completed December Mad Digitals reel not on an invoice. INV-008 (November) untouched. */
+let mdMakeBusy=false;
+async function mdMakeDec(){
+  if(mdMakeBusy||role!=='admin'||!dataOK(['invoices','settings','reels']))return;
+  const st=S.settings&&S.settings.main||{};if(!st.mdHold2026||st.mdDecMade2026)return;
+  mdMakeBusy=true;
+  try{
+    const C='maddigitals';cache=null;
+    const ex=invList().find(v=>v.clientId===C&&v.id!=='inv-008'&&!v.legacy&&(v.month==='2026-12'||(v.date||'')>='2026-12-01'));
+    let id=ex&&ex.id,msg='';
+    if(!ex){
+      const L=done().filter(r=>r.clientId===C&&!r.invoiceId&&r.date>='2026-12-01'&&r.date<'2027-01-01').sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
+      if(!L.length)return;
+      let next=Number(st.next)||1;const pf=st.prefix||'INV-';
+      while(invList().some(v=>v.number===pf+String(next).padStart(3,'0')))next++;
+      id='inv-'+nid();
+      const doc={number:pf+String(next).padStart(3,'0'),clientId:C,month:'2026-12',date:today(),items:L.map(r=>({key:r.key,path:r.path,title:r.title,price:r.price,date:r.date})),total:L.reduce((a,b)=>a+(Number(b.price)||0),0),received:0,payments:[],created:Date.now()};
+      if(!await put('invoices/'+id,doc))return;S.invoices[id]=doc;
+      for(const r of L){const raw=rawOf(r);if(raw)await put(r.path,Object.assign({},raw,{invoiceId:id}))}
+      cache=null;msg=doc.number+' · '+L.length+' reels · '+inr(doc.total);
+      const ns=Object.assign({},(S.settings&&S.settings.main)||st,{next:next+1,mdDecMade2026:id});
+      if(await put('settings/main',ns))S.settings.main=ns;
+    }else{const ns=Object.assign({},(S.settings&&S.settings.main)||st,{mdDecMade2026:id});if(await put('settings/main',ns))S.settings.main=ns}
+    if(msg)toast('Mad Digitals December invoice ready: '+msg);
+  }finally{mdMakeBusy=false;render()}
+}
 let payingChat=false;
 async function chatPays(){
   if(payingChat||role!=='admin'||!dataOK(['invoices','settings','reels']))return;
@@ -602,7 +630,7 @@ async function chatAdds(){
 }
 
 function draw(){
-  drawNav();fix008().then(chatAdds).then(chatPays).then(merge008).then(mdDec2026);
+  drawNav();fix008().then(chatAdds).then(chatPays).then(merge008).then(mdDec2026).then(mdMakeDec);
   const loaded=role==='admin'?['clients','reels','invoices','settings','editors'].every(c=>ready[c]):ready.clients&&ready['team/'+me+'/reels'];
   if(!loaded&&!firstData){$('#app').innerHTML='<div class="loading">Loading your studio…</div>';return}
   const V={dashboard:vDash,reels:vReels,clients:vClients,invoices:vInv,reports:vReports,team:vTeam,business:vBiz,mine:vMine}[view]||vDash;
